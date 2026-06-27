@@ -1,0 +1,17 @@
+index:
+  include:
+    - "**/*.py"
+    - "**/*.ts"
+    - "**/*.tsx"
+    - "**/*.js"
+    - "**/*.jsx"
+    - "**/*.md"
+  exclude:
+    - "**/node_modules/**"
+    - "**/.git/**"
+    - "**/.athena/**"
+    - "**/dist/**"
+    - "**/build/**"
+  max_file_bytes: 524288
+
+retention_days: 90

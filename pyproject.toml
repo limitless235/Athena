@@ -1,0 +1,75 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "athena"
+version = "0.1.0"
+description = "A project-aware, capability-driven advisory framework for AI coding assistants"
+readme = "README.md"
+license = "MIT"
+requires-python = ">=3.11"
+authors = [{ name = "Sahil Seemant" }]
+keywords = ["ai", "mcp", "advisory", "cursor"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Intended Audience :: Developers",
+    "License :: OSI Approved :: MIT License",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Typing :: Typed",
+]
+dependencies = [
+    "pydantic>=2.6,<3",
+    "pyyaml>=6.0,<7",
+    "mcp>=1.0,<2",
+    "httpx>=0.27,<1",
+    "aiosqlite>=0.20,<1",
+]
+
+[project.optional-dependencies]
+providers = [
+    "anthropic>=0.40,<1",
+    "openai>=1.50,<2",
+]
+dev = [
+    "pytest>=8.0,<9",
+    "pytest-asyncio>=0.23,<1",
+    "ruff>=0.4,<1",
+    "mypy>=1.8,<2",
+    "types-PyYAML>=6.0,<7",
+    "anthropic>=0.40,<1",
+    "openai>=1.50,<2",
+    "respx>=0.21,<1",
+]
+
+[project.scripts]
+athena-mcp = "athena.mcp_server.server:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["athena"]
+
+[tool.hatch.build.targets.wheel.force-include]
+"athena/config" = "athena/config"
+"athena/prompts" = "athena/prompts"
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+testpaths = ["tests"]
+pythonpath = ["."]
+
+[tool.ruff]
+target-version = "py311"
+line-length = 100
+src = ["athena", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM"]
+ignore = ["E501"]
+
+[tool.mypy]
+python_version = "3.11"
+strict = true
+packages = ["athena"]
+warn_return_any = true

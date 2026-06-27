@@ -1,0 +1,13 @@
+{
+  "mcpServers": {
+    "athena": {
+      "command": "python",
+      "args": ["-m", "athena.mcp_server.server"],
+      "env": {
+        "ANTHROPIC_API_KEY": "${env:ANTHROPIC_API_KEY}",
+        "OPENAI_API_KEY": "${env:OPENAI_API_KEY}",
+        "ATHENA_WORKSPACE_ROOT": "${workspaceFolder}"
+      }
+    }
+  }
+}

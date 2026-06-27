@@ -1,0 +1,76 @@
+schema_version: "1.0.0"
+
+advisors:
+  architecture:
+    display_name: Architecture Advisor
+    description: Module design, boundaries, refactors, system structure
+    version: "1.0.0"
+    prompt_template: advisors/architecture.md
+    capability_profiles:
+      - architecture
+      - deep_reasoning
+      - long_context
+    capability_weights:
+      architecture: 1.0
+      deep_reasoning: 0.8
+      long_context: 0.6
+    default_mode: standard
+
+  security:
+    display_name: Security Advisor
+    description: Auth, validation, secrets, OWASP risks
+    version: "1.0.0"
+    prompt_template: advisors/security.md
+    capability_profiles:
+      - security
+      - deep_reasoning
+    default_mode: security
+
+  debugging:
+    display_name: Debugging Advisor
+    description: Root cause analysis for errors and test failures
+    version: "1.0.0"
+    prompt_template: advisors/debugging.md
+    capability_profiles:
+      - debugging
+      - deep_reasoning
+    default_mode: standard
+
+  planning:
+    display_name: Planning Advisor
+    description: Task breakdown and implementation approach
+    version: "1.0.0"
+    prompt_template: advisors/planning.md
+    capability_profiles:
+      - planning
+      - deep_reasoning
+    default_mode: standard
+
+  review:
+    display_name: Code Review Advisor
+    description: Correctness, edge cases, maintainability review
+    version: "1.0.0"
+    prompt_template: advisors/review.md
+    capability_profiles:
+      - review
+      - critical_reviewer
+    default_mode: standard
+
+  optimization:
+    display_name: Optimization Advisor
+    description: Performance, cost, and efficiency improvements
+    version: "1.0.0"
+    prompt_template: advisors/optimization.md
+    capability_profiles:
+      - optimization
+      - deep_reasoning
+    default_mode: standard
+
+  documentation:
+    display_name: Documentation Advisor
+    description: API docs, READMEs, and technical writing
+    version: "1.0.0"
+    prompt_template: advisors/documentation.md
+    capability_profiles:
+      - documentation
+    default_mode: standard

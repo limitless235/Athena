@@ -1,0 +1,13 @@
+---
+description: When to consult Athena for expert engineering advice
+alwaysApply: false
+---
+
+# Athena Consultation
+
+When architectural uncertainty, repeated failures, or security-sensitive changes arise:
+
+1. Call `Athena:consult` with `advisor_type`, `question`, and `session_context`
+2. Include `goal`, `current_plan`, `relevant_files`, `recent_errors`, and `attempts`
+3. After major architectural decisions, call `Athena:athena_remember`
+4. Apply Athena's recommendations yourself — Athena never edits files
