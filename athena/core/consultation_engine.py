@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import asyncio
 import hashlib
 import json
 import time
@@ -21,6 +20,7 @@ from athena.core.capability_resolver import CapabilityResolver
 from athena.core.context_builder import ContextBuilder
 from athena.core.model_router import ModelRouter
 from athena.core.response_parser import ResponseParser
+from athena.core.retry_executor import RetryExecutor
 from athena.core.strategy_engine import StrategyEngine
 from athena.exceptions import (
     BudgetExceededError,
@@ -59,6 +59,7 @@ class ConsultationEngine:
         self._cache = cache
         self._history_store = history_store
         self._config = config
+        self._retry_executor = RetryExecutor()
 
     async def consult(
         self,
@@ -108,10 +109,11 @@ class ConsultationEngine:
                 timeout_ms=execution_plan.max_latency_ms,
             )
             try:
-                response = await self._execute_with_retry(
+                response = await self._retry_executor.execute_with_retry(
                     provider.complete,
                     provider_request,
-                    execution_plan.retry_policy.max_attempts,
+                    max_attempts=execution_plan.retry_policy.max_attempts,
+                    backoff_ms=execution_plan.retry_policy.backoff_ms,
                     cancellation_token=cancellation_token,
                 )
                 provider_responses.append((model, response))
@@ -206,14 +208,3 @@ class ConsultationEngine:
     ):
         raise NotImplementedError("Streaming consultations are planned for a future release")
 
-    async def _execute_with_retry(self, func, request: ProviderRequest, max_attempts: int, **kwargs):
-        last_error: Exception | None = None
-        for attempt in range(max_attempts):
-            try:
-                return await func(request, **kwargs)
-            except ProviderUnavailableError as exc:
-                last_error = exc
-                await asyncio.sleep(0.2 * (attempt + 1))
-        if last_error:
-            raise last_error
-        raise ProviderUnavailableError("Provider call failed")

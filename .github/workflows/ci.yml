@@ -14,8 +14,10 @@ jobs:
         with:
           python-version: "3.11"
       - name: Install dependencies
-        run: pip install -e ".[dev]"
+        run: pip install -e ".[dev,providers]"
       - name: Ruff
-        run: ruff check athena tests
+        run: ruff check athena tests benchmarks
+      - name: Architecture layering
+        run: pytest tests/architecture -q
       - name: Pytest
         run: pytest -q
