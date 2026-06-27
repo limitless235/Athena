@@ -1,0 +1,69 @@
+schema_version: "1.0.0"
+
+capabilities:
+  deep_reasoning:
+    description: Multi-step logical analysis
+  fast_reasoning:
+    description: Quick heuristic analysis
+  long_context:
+    description: Large codebase context
+  architecture:
+    description: Software architecture expertise
+  security:
+    description: Security vulnerability analysis
+  debugging:
+    description: Root cause analysis
+  documentation:
+    description: Technical writing
+  optimization:
+    description: Performance and efficiency
+  planning:
+    description: Task decomposition
+  review:
+    description: Code correctness review
+  lowest_latency:
+    description: Prefer fast models
+  lowest_cost:
+    description: Prefer cheap models
+  local_inference:
+    description: Runs on local hardware
+  multi_step_planning:
+    description: Multi-step planning capability
+  repository_understanding:
+    description: Repository structure understanding
+
+capability_profiles:
+  architecture:
+    capabilities: [architecture, multi_step_planning]
+    min_scores:
+      architecture: 0.8
+    prompt_addon: capabilities/architecture.md
+
+  deep_reasoning:
+    capabilities: [deep_reasoning, multi_step_planning]
+    prompt_addon: capabilities/deep_reasoning.md
+
+  long_context:
+    capabilities: [long_context, repository_understanding]
+
+  critical_reviewer:
+    capabilities: [review]
+    prompt_addon: capabilities/critical_reviewer.md
+
+  security:
+    capabilities: [security, deep_reasoning]
+
+  debugging:
+    capabilities: [debugging, fast_reasoning]
+
+  planning:
+    capabilities: [planning, multi_step_planning]
+
+  review:
+    capabilities: [review]
+
+  optimization:
+    capabilities: [optimization]
+
+  documentation:
+    capabilities: [documentation]

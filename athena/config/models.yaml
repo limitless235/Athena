@@ -1,0 +1,43 @@
+schema_version: "1.0.0"
+
+models:
+  claude-architecture:
+    provider: anthropic
+    api_model: claude-sonnet-4-20250514
+    capabilities:
+      - architecture
+      - deep_reasoning
+      - planning
+      - security
+    pricing:
+      input_per_1m: 3.0
+      output_per_1m: 15.0
+    max_context_tokens: 200000
+    default_max_output: 4096
+
+  gpt-architecture:
+    provider: openai
+    api_model: gpt-4.1
+    capabilities:
+      - architecture
+      - debugging
+      - documentation
+      - fast_reasoning
+    pricing:
+      input_per_1m: 2.0
+      output_per_1m: 8.0
+    max_context_tokens: 128000
+    default_max_output: 4096
+
+  ollama-local:
+    provider: ollama
+    api_model: llama3.2
+    capabilities:
+      - fast_reasoning
+      - local_inference
+      - lowest_cost
+    pricing:
+      input_per_1m: 0.0
+      output_per_1m: 0.0
+    max_context_tokens: 8192
+    default_max_output: 2048

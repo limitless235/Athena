@@ -1,0 +1,53 @@
+schema_version: "1.0.0"
+
+modes:
+  standard:
+    max_cost_usd: 0.50
+    max_latency_ms: 60000
+    num_advisors: 1
+    use_cache: true
+    cache_ttl_seconds: 3600
+    skip_memory_enrichment: false
+
+  fast:
+    max_cost_usd: 0.10
+    max_latency_ms: 15000
+    num_advisors: 1
+    use_cache: true
+    cache_ttl_seconds: 300
+    skip_memory_enrichment: true
+    prefer_capabilities: [fast_reasoning, lowest_latency]
+
+  budget:
+    max_cost_usd: 0.05
+    max_latency_ms: 45000
+    num_advisors: 1
+    use_cache: true
+    optimize_for: cost
+
+  premium:
+    max_cost_usd: 2.00
+    max_latency_ms: 120000
+    num_advisors: 1
+    use_cache: false
+    optimize_for: quality
+
+  local_first:
+    max_cost_usd: 0.50
+    max_latency_ms: 60000
+    fallback_chain: [ollama, anthropic, openai]
+    require_local_attempt: true
+
+  security:
+    max_cost_usd: 0.50
+    max_latency_ms: 60000
+    provider_allowlist: [anthropic, openai]
+    privacy_redact: true
+
+  consensus:
+    max_cost_usd: 1.50
+    max_latency_ms: 120000
+    num_advisors: 3
+    parallel_execution: true
+    use_cache: false
+    min_distinct_providers: 2
