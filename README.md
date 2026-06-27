@@ -29,9 +29,12 @@ Engineering specifications live in [`docs/specs/README.md`](docs/specs/README.md
 
 ```bash
 pip install -e ".[dev,providers]"
-pytest -q
-ruff check athena tests
+python3 -m pytest -q
+python3 -m ruff check athena tests benchmarks
+python3 benchmarks/run_baseline.py
 ```
+
+See [`docs/extension-guide.md`](docs/extension-guide.md) for adding providers, advisor profiles, capabilities, and strategy modes.
 
 ## License
 

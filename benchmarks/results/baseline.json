@@ -1,0 +1,25 @@
+{
+  "schema_version": "1.0.0",
+  "recorded_at": "2026-06-27T21:01:26.809138+00:00",
+  "workspace": "/workspace",
+  "results": [
+    {
+      "label": "project_memory_index_full",
+      "iterations": 3,
+      "mean_ms": 162.68,
+      "p95_ms": 146.383
+    },
+    {
+      "label": "project_memory_status_freshness",
+      "iterations": 10,
+      "mean_ms": 1.039,
+      "p95_ms": 1.117
+    },
+    {
+      "label": "consultation_engine_consult_cached",
+      "iterations": 5,
+      "mean_ms": 3.014,
+      "p95_ms": 2.268
+    }
+  ]
+}

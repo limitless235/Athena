@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.2.0 — Production hardening
+
+### Added
+
+- Expanded test suite to 96 deterministic unit, integration, and architecture tests
+- Architectural layering enforcement via `tests/architecture/test_layering.py`
+- `RetryExecutor` extracted from `ConsultationEngine` to keep orchestration lean
+- Benchmark baseline script at `benchmarks/run_baseline.py`
+- Extension guide at `docs/extension-guide.md`
+
+### Changed
+
+- CI now runs architecture layering tests separately
+- Provider and MCP tool tests use mocks exclusively (no live API calls)
+
 ## 0.1.0 — Initial implementation
 
 ### Implemented

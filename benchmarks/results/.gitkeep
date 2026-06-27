@@ -1,0 +1,3 @@
+{
+  "note": "Run `python3 benchmarks/run_baseline.py` to regenerate baseline.json"
+}
