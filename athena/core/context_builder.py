@@ -37,12 +37,15 @@ class ContextBuilder:
             relevant_files=request.session_context.relevant_files,
             query=request.question,
             skip_enrichment=skip_memory,
+            advisor_type=request.advisor_type,
         )
         file_sections = await self.enrich_files(
             request.session_context.relevant_files,
             budget_tokens=4000,
         )
+        embedding_sections = self._embedding_sections(snapshot.embedding_hits)
         section_strings = [f"### {section.name}\n{section.content}" for section in file_sections]
+        section_strings.extend(f"### {section.name}\n{section.content}" for section in embedding_sections)
         system_prompt = self._prompt_composer.compose_system(advisor_profile)
         user_message = self._prompt_composer.compose_user_packet(
             request,
@@ -50,13 +53,39 @@ class ContextBuilder:
             section_strings,
         )
         sections = [
-            ContextSection(name="question", priority=1, content=request.question, token_count=self._token_budget.estimate(request.question)),
-            ContextSection(name="memory", priority=4, content=snapshot.architecture_summary or "", token_count=self._token_budget.estimate(snapshot.architecture_summary or "")),
+            ContextSection(
+                name="question",
+                priority=1,
+                content=request.question,
+                token_count=self._token_budget.estimate(request.question),
+            ),
+            ContextSection(
+                name="memory",
+                priority=4,
+                content=snapshot.architecture_summary or "",
+                token_count=self._token_budget.estimate(snapshot.architecture_summary or ""),
+            ),
             *file_sections,
+            *embedding_sections,
         ]
+        if snapshot.prior_consultations_summary:
+            sections.append(
+                ContextSection(
+                    name="prior_consultations",
+                    priority=5,
+                    content=snapshot.prior_consultations_summary,
+                    token_count=self._token_budget.estimate(snapshot.prior_consultations_summary),
+                )
+            )
         allocated = self._token_budget.allocate(
             sections,
-            priorities={"question": 1, "memory": 4, "files": 3},
+            priorities={
+                "question": 1,
+                "memory": 4,
+                "files": 3,
+                "embeddings": 3,
+                "prior_consultations": 5,
+            },
         )
         token_estimate = sum(section.token_count for section in allocated)
         git_commit = await self._project_memory.current_commit()
@@ -68,6 +97,20 @@ class ContextBuilder:
             memory_snapshot_id=snapshot.snapshot_id,
             git_commit=git_commit,
         )
+
+    def _embedding_sections(self, hits) -> list[ContextSection]:
+        sections: list[ContextSection] = []
+        for hit in hits[:8]:
+            content = f"{hit.file_path} (chunk {hit.chunk_index}, score {hit.score:.3f})\n{hit.snippet}"
+            sections.append(
+                ContextSection(
+                    name=f"embedding:{hit.file_path}:{hit.chunk_index}",
+                    priority=3,
+                    content=content,
+                    token_count=self._token_budget.estimate(content),
+                )
+            )
+        return sections
 
     async def enrich_files(self, paths: list[str], budget_tokens: int) -> list[ContextSection]:
         sections: list[ContextSection] = []

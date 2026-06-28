@@ -72,6 +72,19 @@ async def handle_athena_remember(runtime, arguments: dict[str, Any]) -> list[Tex
     return [TextContent(type="text", text=json.dumps(payload, indent=2))]
 
 
+async def handle_athena_search(runtime, arguments: dict[str, Any]) -> list[TextContent]:
+    query = arguments["query"]
+    top_k = int(arguments.get("top_k", 8))
+    hits = await runtime.project_memory.search(query, top_k=top_k)
+    payload = {
+        "schema_version": "1.0.0",
+        "query": query,
+        "hits": [hit.model_dump() for hit in hits],
+        "total": len(hits),
+    }
+    return [TextContent(type="text", text=json.dumps(payload, indent=2))]
+
+
 async def handle_get_consultation_history(runtime, arguments: dict[str, Any]) -> list[TextContent]:
     from uuid import UUID
 

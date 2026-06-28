@@ -67,6 +67,21 @@ class PromptComposer:
             memory_summary += "\n\nRecent decisions:\n" + "\n".join(
                 f"- {decision.decision}" for decision in memory_snapshot.recent_decisions
             )
+        if memory_snapshot.graph_affecting_decisions:
+            memory_summary += "\n\nDecisions affecting relevant modules:\n" + "\n".join(
+                f"- {decision.decision}" for decision in memory_snapshot.graph_affecting_decisions
+            )
+        if memory_snapshot.embedding_hits:
+            memory_summary += "\n\nSemantically relevant code:\n" + "\n".join(
+                f"- {hit.file_path} (score {hit.score:.2f}): {hit.snippet[:200]}"
+                for hit in memory_snapshot.embedding_hits[:5]
+            )
+        if memory_snapshot.relevant_subgraph and memory_snapshot.relevant_subgraph.nodes:
+            memory_summary += "\n\nRelated modules:\n" + ", ".join(memory_snapshot.relevant_subgraph.nodes)
+        if memory_snapshot.prior_consultations_summary:
+            memory_summary += f"\n\n{memory_snapshot.prior_consultations_summary}"
+        if memory_snapshot.project_lore_summary:
+            memory_summary += f"\n\nProject lore:\n{memory_snapshot.project_lore_summary}"
         return template.format(
             goal=request.session_context.goal or "Not provided",
             question=request.question,
