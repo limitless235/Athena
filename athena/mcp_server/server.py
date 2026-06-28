@@ -42,6 +42,7 @@ async def list_tools() -> list[Tool]:
         Tool(name="athena_status", description="Return Athena project memory and provider status", inputSchema={"type": "object", "properties": {}}),
         Tool(name="athena_index", description="Trigger project memory indexing", inputSchema={"type": "object", "properties": {"mode": {"type": "string"}, "paths": {"type": "array", "items": {"type": "string"}}}}),
         Tool(name="athena_remember", description="Persist a design decision to project memory", inputSchema={"type": "object", "required": ["decision"], "properties": {"decision": {"type": "string"}, "rationale": {"type": "string"}, "affects": {"type": "array", "items": {"type": "string"}}, "tags": {"type": "array", "items": {"type": "string"}}}}),
+        Tool(name="athena_search", description="Semantic search over indexed project memory", inputSchema={"type": "object", "required": ["query"], "properties": {"query": {"type": "string"}, "top_k": {"type": "integer"}}}),
         Tool(name="get_consultation_history", description="Retrieve prior consultations", inputSchema={"type": "object", "properties": {"advisor_type": {"type": "string"}, "limit": {"type": "integer"}, "since": {"type": "string"}, "consultation_id": {"type": "string"}}}),
     ]
 
@@ -58,6 +59,8 @@ async def call_tool(name: str, arguments: dict):
             return await mcp_tools.handle_athena_index(runtime, arguments)
         if name == "athena_remember":
             return await mcp_tools.handle_athena_remember(runtime, arguments)
+        if name == "athena_search":
+            return await mcp_tools.handle_athena_search(runtime, arguments)
         if name == "get_consultation_history":
             return await mcp_tools.handle_get_consultation_history(runtime, arguments)
         raise ValueError(f"Unknown tool: {name}")

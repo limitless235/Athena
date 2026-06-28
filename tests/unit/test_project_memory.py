@@ -52,6 +52,34 @@ async def test_stale_detection_after_new_commit(git_runtime, git_workspace) -> N
 
 
 @pytest.mark.asyncio
+async def test_snapshot_includes_embedding_hits_after_index(git_runtime) -> None:
+    await git_runtime.project_memory.index(mode="full")
+    snapshot = await git_runtime.project_memory.snapshot(
+        relevant_files=["src/app.py"],
+        query="main function entry point",
+        advisor_type="architecture",
+    )
+    assert snapshot.architecture_summary
+    assert isinstance(snapshot.embedding_hits, list)
+
+
+@pytest.mark.asyncio
+async def test_remember_decision_creates_affects_edges(git_runtime) -> None:
+    stored = await git_runtime.project_memory.remember_decision(
+        DesignDecisionInput(
+            decision="Use JWT for mobile clients",
+            rationale="Stateless auth",
+            affects=["src"],
+        )
+    )
+    row = await git_runtime.memory_store.fetchone(
+        "SELECT COUNT(*) AS count FROM graph_edges WHERE edge_type = 'AFFECTS' AND src = ?",
+        (str(stored.id),),
+    )
+    assert row["count"] == 1
+
+
+@pytest.mark.asyncio
 async def test_architecture_summary_available_after_index(git_runtime) -> None:
     await git_runtime.project_memory.index(mode="full")
     snapshot = await git_runtime.project_memory.snapshot()

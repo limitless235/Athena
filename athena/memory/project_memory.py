@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import subprocess
 import time
 import uuid
@@ -11,13 +12,16 @@ from athena.contracts.base import MemoryFreshness
 from athena.contracts.memory import (
     DesignDecision,
     DesignDecisionInput,
+    EmbeddingHit,
     IndexResult,
     IndexStatus,
     ModuleSummary,
     ProjectMemorySnapshot,
 )
 from athena.memory.consultation_memory import ConsultationMemory
+from athena.memory.hybrid_retriever import HybridRetriever
 from athena.memory.indexer import Indexer
+from athena.memory.lore_summarizer import LoreSummarizer
 from athena.memory.repository_graph import RepositoryGraph
 from athena.memory.store import MemoryStore
 
@@ -30,12 +34,17 @@ class ProjectMemory:
         graph: RepositoryGraph,
         consultation_memory: ConsultationMemory,
         workspace_root,
+        *,
+        hybrid_retriever: HybridRetriever | None = None,
+        lore_summarizer: LoreSummarizer | None = None,
     ) -> None:
         self._store = store
         self._indexer = indexer
         self._graph = graph
         self._consultation_memory = consultation_memory
         self._workspace_root = workspace_root
+        self._hybrid_retriever = hybrid_retriever
+        self._lore_summarizer = lore_summarizer
 
     async def ensure_fresh(self, *, max_commits_behind: int = 5) -> MemoryFreshness:
         freshness = await self.status_freshness()
@@ -50,6 +59,7 @@ class ProjectMemory:
         relevant_files: list[str] | None = None,
         query: str | None = None,
         skip_enrichment: bool = False,
+        advisor_type: str | None = None,
     ) -> ProjectMemorySnapshot:
         row = await self._store.fetchone("SELECT architecture_summary FROM index_state WHERE id = 1")
         modules_rows = await self._store.fetchall("SELECT id, name, path, summary FROM modules LIMIT 50")
@@ -65,17 +75,36 @@ class ProjectMemory:
                 id=row["id"],
                 decision=row["decision"],
                 rationale=row["rationale"],
-                affects=[],
+                affects=json.loads(row["affects_json"] or "[]"),
                 created_at=datetime.fromisoformat(row["created_at"]),
                 source=row["source"],
             )
             for row in decisions_rows
         ]
+        embedding_hits = []
         subgraph = None
-        if relevant_files and not skip_enrichment:
-            module_id = await self._graph.find_module_for_file(relevant_files[0])
-            if module_id:
-                subgraph = await self._graph.get_module_neighbors(module_id)
+        graph_decisions: list[DesignDecision] = []
+        prior_consultations_summary = None
+        project_lore_summary = None
+
+        if not skip_enrichment and self._hybrid_retriever is not None:
+            retrieval = await self._hybrid_retriever.retrieve(
+                query=query,
+                relevant_files=relevant_files,
+                advisor_type=advisor_type,
+            )
+            embedding_hits = retrieval.embedding_hits
+            subgraph = retrieval.relevant_subgraph
+            graph_decisions = retrieval.graph_decisions
+            prior_consultations_summary = retrieval.prior_consultations_summary or None
+        elif relevant_files and not skip_enrichment:
+            seed_modules = await self._graph.modules_for_files(relevant_files)
+            if seed_modules:
+                subgraph = await self._graph.expand(seed_modules, depth=2)
+
+        if self._lore_summarizer is not None:
+            project_lore_summary = await self._lore_summarizer.latest_lore()
+
         summary = row["architecture_summary"] if row else None
         return ProjectMemorySnapshot(
             snapshot_id=str(uuid.uuid4()),
@@ -84,6 +113,10 @@ class ProjectMemory:
             conventions=[],
             recent_decisions=decisions,
             relevant_subgraph=subgraph,
+            embedding_hits=embedding_hits,
+            graph_affecting_decisions=graph_decisions,
+            prior_consultations_summary=prior_consultations_summary,
+            project_lore_summary=project_lore_summary,
         )
 
     async def remember_decision(self, decision: DesignDecisionInput) -> DesignDecision:
@@ -102,13 +135,21 @@ class ProjectMemory:
                 str(stored.id),
                 stored.decision,
                 stored.rationale,
-                "[]",
-                "[]",
+                json.dumps(stored.affects),
+                json.dumps(list(decision.tags)),
                 stored.source,
                 stored.created_at.isoformat(),
             ),
         )
+        for module_id in stored.affects:
+            await self._graph.upsert_edge(str(stored.id), module_id, "AFFECTS")
         return stored
+
+    async def search(self, query: str, *, top_k: int = 8) -> list[EmbeddingHit]:
+        if self._hybrid_retriever is None:
+            return []
+        result = await self._hybrid_retriever.retrieve(query=query, relevant_files=None, top_k=top_k)
+        return result.embedding_hits
 
     async def status(self) -> IndexStatus:
         row = await self._store.fetchone("SELECT * FROM index_state WHERE id = 1")
@@ -160,6 +201,15 @@ class ProjectMemory:
             return await self._indexer.full_index()
         freshness = await self.status_freshness()
         return await self._indexer.incremental_index(freshness.last_indexed_commit)
+
+    async def on_consultation_complete(self) -> None:
+        if self._lore_summarizer is None:
+            return
+        row = await self._store.fetchone("SELECT COUNT(*) AS count FROM consultation_history")
+        if row is None or row["count"] == 0 or row["count"] % 10 != 0:
+            return
+        await self._lore_summarizer.summarize_recent()
+        await self._lore_summarizer.prune_old_lore()
 
     def _commits_behind(self, last_indexed: str | None, current: str | None) -> int:
         if not last_indexed or not current or last_indexed == current:

@@ -198,6 +198,7 @@ class ConsultationEngine:
                 git_commit=git_commit,
             )
         )
+        await self._project_memory.on_consultation_complete()
         return result
 
     async def consult_stream(

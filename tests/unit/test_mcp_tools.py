@@ -70,6 +70,18 @@ async def test_get_consultation_history_after_consult(runtime_with_mock) -> None
 
 
 @pytest.mark.asyncio
+async def test_athena_search_tool(git_runtime) -> None:
+    await git_runtime.project_memory.index(mode="full")
+    contents = await mcp_tools.handle_athena_search(
+        git_runtime,
+        {"query": "main function", "top_k": 3},
+    )
+    payload = json.loads(contents[0].text)
+    assert payload["schema_version"] == "1.0.0"
+    assert "hits" in payload
+
+
+@pytest.mark.asyncio
 async def test_consult_unknown_advisor_raises(runtime) -> None:
     with pytest.raises(AdvisorNotFoundError):
         await mcp_tools.handle_consult(
