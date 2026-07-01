@@ -89,3 +89,37 @@ class RepositoryGraph:
             "DELETE FROM graph_edges WHERE src = ? AND edge_type = ?",
             (src, edge_type),
         )
+
+    async def find_symbols(self, name: str, *, limit: int = 20) -> list[dict[str, str | int]]:
+        rows = await self._store.fetchall(
+            """
+            SELECT id, name, kind, file_path, line
+            FROM symbols
+            WHERE name LIKE ?
+            ORDER BY file_path, line
+            LIMIT ?
+            """,
+            (f"%{name}%", limit),
+        )
+        return [
+            {
+                "id": row["id"],
+                "name": row["name"],
+                "kind": row["kind"],
+                "file_path": row["file_path"],
+                "line": row["line"],
+            }
+            for row in rows
+        ]
+
+    async def stats(self) -> dict[str, int]:
+        modules = await self._store.fetchone("SELECT COUNT(*) AS count FROM modules")
+        edges = await self._store.fetchone("SELECT COUNT(*) AS count FROM graph_edges")
+        symbols = await self._store.fetchone("SELECT COUNT(*) AS count FROM symbols")
+        embeddings = await self._store.fetchone("SELECT COUNT(*) AS count FROM embeddings")
+        return {
+            "modules": modules["count"] if modules else 0,
+            "edges": edges["count"] if edges else 0,
+            "symbols": symbols["count"] if symbols else 0,
+            "embeddings": embeddings["count"] if embeddings else 0,
+        }

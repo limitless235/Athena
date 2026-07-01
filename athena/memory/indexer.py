@@ -183,6 +183,7 @@ class Indexer:
             (module_id, module_id.split("/")[-1], str(path.parent.relative_to(self._workspace_root)), None),
         )
         await self._graph.upsert_edge(module_id, rel, "BELONGS_TO")
+        await self._graph.delete_edges_for_src(module_id, "IMPORTS")
         await self._index_imports(rel, content, module_id)
         await self._index_symbols(rel, content, path.suffix.lstrip("."))
         await self._index_embeddings(rel, content, content_hash)
@@ -230,8 +231,7 @@ class Indexer:
                 """,
                 (symbol_id, symbol.name, symbol.kind, rel, symbol.line),
             )
-            module_id = str(Path(rel).parent.as_posix() or ".")
-            await self._graph.upsert_edge(module_id, symbol_id, "APPLIES_TO")
+            await self._graph.upsert_edge(symbol_id, rel, "DEFINED_IN")
 
     async def _index_imports(self, rel: str, content: str, module_id: str) -> None:
         for line in content.splitlines():

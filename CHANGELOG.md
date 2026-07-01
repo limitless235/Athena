@@ -1,5 +1,24 @@
 # Changelog
 
+## 0.3.0 — Knowledge graph integration
+
+### Added
+
+- Hybrid retrieval combining vector search, module graph traversal, and consultation history
+- Symbol indexing for Python and TypeScript/JavaScript (classes, functions)
+- SQLite-backed embeddings with hash-local fallback (OpenAI embeddings when configured)
+- `HybridRetriever` wired into `ProjectMemory.snapshot()` and `ContextBuilder`
+- `athena_search` MCP tool for semantic code search
+- `athena://graph` MCP resource with module and graph statistics
+- Project lore summarization from consultation history
+- Design decisions linked to modules via `AFFECTS` graph edges
+
+### Changed
+
+- Indexer now chunks files, indexes symbols, and refreshes import edges on re-index
+- `athena_status` reports knowledge graph stats (modules, edges, symbols, embeddings)
+- `remember_decision` persists `affects` and creates graph edges
+
 ## 0.2.0 — Production hardening
 
 ### Added

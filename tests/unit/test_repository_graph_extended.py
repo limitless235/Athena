@@ -55,3 +55,28 @@ async def test_expand_from_multiple_seeds(graph) -> None:
     assert "mod-c" in slice_.nodes
     assert "mod-b" in slice_.nodes
     assert "mod-d" in slice_.nodes
+
+
+@pytest.mark.asyncio
+async def test_find_symbols_by_name(graph) -> None:
+    repo, store = graph
+    await store.execute(
+        """
+        INSERT INTO symbols (id, name, kind, file_path, line)
+        VALUES (?, ?, ?, ?, ?)
+        """,
+        ("src/app.py:function:main:1", "main", "function", "src/app.py", 1),
+    )
+    matches = await repo.find_symbols("main")
+    assert len(matches) == 1
+    assert matches[0]["file_path"] == "src/app.py"
+
+
+@pytest.mark.asyncio
+async def test_stats_returns_counts(graph) -> None:
+    repo, store = graph
+    await store.execute("INSERT INTO modules (id, name, path) VALUES (?, ?, ?)", ("src", "src", "src"))
+    await repo.upsert_edge("src", "os", "IMPORTS")
+    stats = await repo.stats()
+    assert stats["modules"] == 1
+    assert stats["edges"] == 1

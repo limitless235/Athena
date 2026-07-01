@@ -8,7 +8,8 @@ Athena is an AI Consultation Runtime. Cursor Composer owns execution; Athena own
 
 - Single MCP tool: `consult(advisor_type, question, session_context, mode)`
 - Capability-driven routing across Anthropic, OpenAI, and Ollama providers
-- Project memory with SQLite storage and git-based incremental indexing
+- Project memory with SQLite, incremental indexing, design decisions, consultation history
+- Knowledge graph: module/import edges, symbol index, hybrid vector+graph retrieval
 - Structured advisory responses for Composer to apply
 
 ## Quickstart

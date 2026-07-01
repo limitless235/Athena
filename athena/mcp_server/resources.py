@@ -21,6 +21,12 @@ def list_resources() -> list[Resource]:
             description="Project memory and provider status",
             mimeType="application/json",
         ),
+        Resource(
+            uri="athena://graph",
+            name="Knowledge Graph",
+            description="Repository module graph, symbols, and embedding index stats",
+            mimeType="application/json",
+        ),
     ]
 
 
@@ -45,4 +51,18 @@ async def read_resource(runtime, uri: str) -> str:
 
         contents = await handle_athena_status(runtime, {})
         return contents[0].text
+    if uri == "athena://graph":
+        stats = await runtime.project_memory.graph_stats()
+        modules_rows = await runtime.memory_store.fetchall(
+            "SELECT id, name, path FROM modules ORDER BY id LIMIT 100"
+        )
+        payload = {
+            "schema_version": "1.0.0",
+            "stats": stats,
+            "modules": [
+                {"id": row["id"], "name": row["name"], "path": row["path"]}
+                for row in modules_rows
+            ],
+        }
+        return json.dumps(payload, indent=2)
     raise ValueError(f"Unknown resource: {uri}")

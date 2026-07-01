@@ -151,6 +151,12 @@ class ProjectMemory:
         result = await self._hybrid_retriever.retrieve(query=query, relevant_files=None, top_k=top_k)
         return result.embedding_hits
 
+    async def graph_stats(self) -> dict[str, int]:
+        return await self._graph.stats()
+
+    async def find_symbols(self, name: str, *, limit: int = 20) -> list[dict[str, str | int]]:
+        return await self._graph.find_symbols(name, limit=limit)
+
     async def status(self) -> IndexStatus:
         row = await self._store.fetchone("SELECT * FROM index_state WHERE id = 1")
         if row is None:

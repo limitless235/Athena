@@ -37,6 +37,7 @@ async def handle_athena_status(runtime, arguments: dict[str, Any]) -> list[TextC
             "index_age_seconds": freshness.index_age_seconds,
             "files_indexed": index_status.files_indexed,
             "modules_indexed": index_status.modules_indexed,
+            "graph": await runtime.project_memory.graph_stats(),
         },
         "providers": [
             {"id": provider_id, "available": status.healthy, "message": status.message}
