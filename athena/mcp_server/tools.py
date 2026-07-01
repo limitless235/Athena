@@ -37,6 +37,7 @@ async def handle_athena_status(runtime, arguments: dict[str, Any]) -> list[TextC
             "index_age_seconds": freshness.index_age_seconds,
             "files_indexed": index_status.files_indexed,
             "modules_indexed": index_status.modules_indexed,
+            "graph": await runtime.project_memory.graph_stats(),
         },
         "providers": [
             {"id": provider_id, "available": status.healthy, "message": status.message}
@@ -68,6 +69,19 @@ async def handle_athena_remember(runtime, arguments: dict[str, Any]) -> list[Tex
         "id": str(decision.id),
         "stored_at": decision.created_at.isoformat(),
         "decision": decision.decision,
+    }
+    return [TextContent(type="text", text=json.dumps(payload, indent=2))]
+
+
+async def handle_athena_search(runtime, arguments: dict[str, Any]) -> list[TextContent]:
+    query = arguments["query"]
+    top_k = int(arguments.get("top_k", 8))
+    hits = await runtime.project_memory.search(query, top_k=top_k)
+    payload = {
+        "schema_version": "1.0.0",
+        "query": query,
+        "hits": [hit.model_dump() for hit in hits],
+        "total": len(hits),
     }
     return [TextContent(type="text", text=json.dumps(payload, indent=2))]
 

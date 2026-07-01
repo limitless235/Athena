@@ -21,10 +21,14 @@ from athena.core.token_budget import TokenBudgetManager
 from athena.history.store import HistoryStore
 from athena.logging_config import configure_logging
 from athena.memory.consultation_memory import ConsultationMemory
+from athena.memory.embedding_service import EmbeddingService
+from athena.memory.hybrid_retriever import HybridRetriever
 from athena.memory.indexer import Indexer
+from athena.memory.lore_summarizer import LoreSummarizer
 from athena.memory.project_memory import ProjectMemory
 from athena.memory.repository_graph import RepositoryGraph
 from athena.memory.store import MemoryStore
+from athena.memory.vector_store import VectorStore
 from athena.prompts.composer import PromptComposer, PromptLoader
 from athena.providers.anthropic import AnthropicProvider
 from athena.providers.ollama import OllamaProvider
@@ -58,14 +62,32 @@ async def create_athena_runtime(
     memory_store = MemoryStore(config.data_dir / "memory.db")
     await memory_store.initialize()
     graph = RepositoryGraph(memory_store)
-    indexer = Indexer(config.workspace_root, memory_store, graph)
+    embedding_service = EmbeddingService.from_config(
+        embedding_model=config.memory_config.embedding_model,
+        dimensions=config.memory_config.embedding_dimensions,
+    )
+    vector_store = VectorStore(memory_store, embedding_service)
+    indexer = Indexer(
+        config.workspace_root,
+        memory_store,
+        graph,
+        vector_store=vector_store,
+        embedding_service=embedding_service,
+        include_patterns=config.memory_config.include_patterns,
+        exclude_dirs=set(config.memory_config.exclude_dirs),
+        max_file_bytes=config.memory_config.max_file_bytes,
+    )
     consultation_memory = ConsultationMemory(memory_store)
+    hybrid_retriever = HybridRetriever(vector_store, graph, consultation_memory, embedding_service)
+    lore_summarizer = LoreSummarizer(memory_store, consultation_memory)
     project_memory = ProjectMemory(
         memory_store,
         indexer,
         graph,
         consultation_memory,
         config.workspace_root,
+        hybrid_retriever=hybrid_retriever,
+        lore_summarizer=lore_summarizer,
     )
     cache = ConsultationCache(memory_store)
     strategy_engine = StrategyEngine(config.mode_registry, cache, config)

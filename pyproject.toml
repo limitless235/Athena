@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "athena"
-version = "0.2.0"
+version = "0.3.0"
 description = "A project-aware, capability-driven advisory framework for AI coding assistants"
 readme = "README.md"
 license = "MIT"
@@ -29,6 +29,9 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
+vec = [
+    "sqlite-vec>=0.1,<1",
+]
 providers = [
     "anthropic>=0.40,<1",
     "openai>=1.50,<2",

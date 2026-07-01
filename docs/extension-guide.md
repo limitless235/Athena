@@ -178,6 +178,27 @@ If `consultation_engine.py` grows beyond ~250 lines, refactor before adding feat
 
 ---
 
+## Knowledge Graph Extensions
+
+### Adding a language indexer
+
+Implement symbol/import extraction in `athena/memory/indexers/{lang}.py` using the `ExtractedSymbol` dataclass from `indexers/base.py`. Register the language in `Indexer._index_symbols()`.
+
+### Adding a graph edge type
+
+1. Write edges via `RepositoryGraph.upsert_edge(src, dst, edge_type)`
+2. Query via `RepositoryGraph.expand()` or a dedicated method
+3. Document the edge type in `docs/specs/project-memory.md`
+
+### Configuring embeddings
+
+In `.athena/config.yaml` or via `AthenaConfig.memory_config`:
+
+- `embedding_model`: `hash-local` (default, offline) or `openai:text-embedding-3-small`
+- `embedding_dimensions`: vector size (128 for hash-local, 1536 for OpenAI)
+
+---
+
 ## Verification Checklist
 
 Before opening a PR for an extension:

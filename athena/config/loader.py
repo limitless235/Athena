@@ -72,11 +72,25 @@ class ModeRegistry:
 
 
 @dataclass
+class MemoryConfig:
+    embedding_model: str = "hash-local"
+    embedding_dimensions: int = 128
+    include_patterns: list[str] = field(
+        default_factory=lambda: ["**/*.py", "**/*.ts", "**/*.tsx", "**/*.js", "**/*.jsx", "**/*.md"]
+    )
+    exclude_dirs: list[str] = field(
+        default_factory=lambda: ["node_modules", ".git", ".athena", "dist", "build", ".venv", "venv"]
+    )
+    max_file_bytes: int = 524288
+
+
+@dataclass
 class AthenaConfig:
     workspace_root: Path
     data_dir: Path
     model_registry: ModelRegistry
     mode_registry: ModeRegistry
+    memory_config: MemoryConfig = field(default_factory=MemoryConfig)
     default_model_id: str = "claude-architecture"
 
 
@@ -173,6 +187,31 @@ def _resolve_extends(profiles: dict[str, AdvisorProfile]) -> dict[str, AdvisorPr
     return resolved
 
 
+def load_memory_config(data_dir: Path) -> MemoryConfig:
+    path = data_dir / "config.yaml"
+    if not path.exists():
+        return MemoryConfig()
+    with path.open(encoding="utf-8") as handle:
+        data = yaml.safe_load(handle) or {}
+    if not isinstance(data, dict):
+        return MemoryConfig()
+    index_cfg = data.get("index", {})
+    if not isinstance(index_cfg, dict):
+        index_cfg = {}
+    embedding_model = data.get("embedding_model", "hash-local")
+    embedding_dimensions = int(data.get("embedding_dimensions", 128))
+    include_patterns = index_cfg.get("include")
+    exclude_dirs = index_cfg.get("exclude")
+    max_file_bytes = int(index_cfg.get("max_file_bytes", 524288))
+    return MemoryConfig(
+        embedding_model=str(embedding_model),
+        embedding_dimensions=embedding_dimensions,
+        include_patterns=list(include_patterns) if include_patterns else MemoryConfig().include_patterns,
+        exclude_dirs=[item.strip("*/") for item in exclude_dirs] if exclude_dirs else MemoryConfig().exclude_dirs,
+        max_file_bytes=max_file_bytes,
+    )
+
+
 def load_config(
     workspace_root: Path,
     *,
@@ -188,5 +227,6 @@ def load_config(
         data_dir=resolved_data,
         model_registry=models,
         mode_registry=load_mode_registry(config_dir),
+        memory_config=load_memory_config(resolved_data),
         default_model_id=default_model_id,
     )

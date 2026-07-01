@@ -57,6 +57,9 @@ class ProjectMemorySnapshot(FrozenModel):
     recent_decisions: list[DesignDecision] = Field(default_factory=list)
     relevant_subgraph: GraphSlice | None = None
     embedding_hits: list[EmbeddingHit] = Field(default_factory=list)
+    graph_affecting_decisions: list[DesignDecision] = Field(default_factory=list)
+    prior_consultations_summary: str | None = None
+    project_lore_summary: str | None = None
 
 
 class IndexStatus(FrozenModel):
